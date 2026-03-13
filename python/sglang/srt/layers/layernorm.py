@@ -36,8 +36,9 @@ from sglang.srt.utils import (
     is_hip,
     is_npu,
     is_xpu,
+    is_musa,
 )
-
+from sglang.srt.utils.common import supports_custom_op
 _is_cuda = is_cuda()
 _is_flashinfer_available = is_flashinfer_available()
 _is_hip = is_hip()
@@ -47,8 +48,8 @@ _is_cpu_amx_available = cpu_has_amx_support()
 _is_cpu = is_cpu()
 _is_xpu = is_xpu()
 _flashinfer_layernorm_available = False
-
-if _is_cuda or _is_xpu:
+_is_musa = is_musa()
+if _is_cuda or _is_xpu or _is_musa:
     if _is_flashinfer_available:
         try:
             from flashinfer.norm import layernorm
@@ -328,7 +329,11 @@ class RMSNorm(MultiPlatformOp):
                     if fused_result is not None:
                         return fused_result
                 else:
-                    fused_result = flashinfer_allreduce_residual_rmsnorm(
+                    if supports_custom_op():
+                        fused_op = torch.ops.sglang.flashinfer_allreduce_residual_rmsnorm
+                    else:
+                        fused_op = flashinfer_allreduce_residual_rmsnorm
+                    fused_result = fused_op(
                         input_tensor=x,
                         residual=residual,
                         weight=self.weight,

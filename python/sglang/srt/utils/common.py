@@ -169,6 +169,12 @@ def is_host_cpu_x86() -> bool:
         and torch.cpu.is_available()
     )
 
+def supports_custom_op() -> bool:
+    """
+    Check whether PyTorch custom operator API is available.
+    This is needed for torch.ops.sglang.* fused kernels on musa.
+    """
+    return hasattr(torch.library, "custom_op")
 
 def is_host_cpu_arm64() -> bool:
     machine = platform.machine().lower()
